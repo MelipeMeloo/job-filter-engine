@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64" role="img" aria-labelledby="title desc">
+  <title id="title">Job Filter Engine filter mark logo</title>
+  <desc id="desc">A dark green rounded square with a filter funnel and check mark beside the Job Filter Engine wordmark.</desc>
+  <rect width="64" height="64" rx="14" fill="#17342b"/>
+  <path d="M18 17h28L35 31v11l-6 4V31L18 17z" fill="#ffffff"/>
+  <path d="M38 43l5 5 9-12" fill="none" stroke="#15ad7a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="80" y="30" fill="#17342b" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">Job Filter</text>
+  <text x="80" y="50" fill="#66746c" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700">Engine</text>
+</svg>
