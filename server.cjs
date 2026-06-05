@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { buildSourceQuery, splitTerms } = require('./backend/filter-engine.cjs');
+const { searchArbeitnowJobs } = require('./backend/sources/arbeitnow-source.cjs');
 const { createLinkedInProviderClient, searchLinkedInJobs } = require('./backend/sources/linkedin-source.cjs');
 const { initializeDatabase, searchJobs, seedDatabase } = require('./backend/jobs-repository.cjs');
 const { logEvent } = require('./backend/observability.cjs');
@@ -55,6 +56,39 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    if (process.env.ARBEITNOW_SOURCE_ENABLED !== 'false') {
+      logEvent('jobs.search.arbeitnow.requested', { sourceQuery });
+      searchArbeitnowJobs({ limit: Number(process.env.ARBEITNOW_LIMIT || 100) }).then((jobs) => {
+        logEvent('jobs.search.arbeitnow.completed', { count: jobs.length });
+        res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'});
+        return res.end(JSON.stringify({
+          sourceMode: 'arbeitnow_live',
+          primarySource: 'Arbeitnow',
+          sourceQuery,
+          filters,
+          jobs
+        }));
+      }).catch((error) => {
+        logEvent('jobs.search.arbeitnow.failed', { error: error.message });
+        searchJobs(root, { databaseUrl: process.env.DATABASE_URL }).then(({ jobs, sourceMode }) => {
+          logEvent('jobs.search.fallback.completed', { count: jobs.length, sourceQuery, sourceMode });
+          res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'});
+          return res.end(JSON.stringify({
+            sourceMode: `${sourceMode}_fallback_after_arbeitnow_error`,
+            primarySource: 'Arbeitnow',
+            sourceQuery,
+            filters,
+            jobs
+          }));
+        }).catch((fallbackError) => {
+          logEvent('jobs.search.fallback.failed', { error: fallbackError.message });
+          res.writeHead(500, {'Content-Type': 'application/json; charset=utf-8'});
+          return res.end(JSON.stringify({error: 'Could not load jobs'}));
+        });
+      });
+      return;
+    }
+
     searchJobs(root, { databaseUrl: process.env.DATABASE_URL }).then(({ jobs, sourceMode }) => {
       logEvent('jobs.search.completed', { count: jobs.length, sourceQuery, sourceMode });
       res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'});
@@ -82,6 +116,16 @@ const server = http.createServer((req, res) => {
       message: ready
         ? 'LinkedIn provider configuration is present.'
         : 'LinkedIn can be used as the first source after official Talent Solutions access or an approved provider/API key is configured.',
+      normalizedFields: ['title', 'company', 'country', 'city', 'source', 'language', 'description', 'url']
+    }));
+  }
+  if (clean === '/api/sources/arbeitnow/status') {
+    res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'});
+    return res.end(JSON.stringify({
+      source: 'Arbeitnow',
+      status: process.env.ARBEITNOW_SOURCE_ENABLED === 'false' ? 'disabled' : 'ready',
+      mode: 'public_api',
+      message: 'Arbeitnow public job board API is configured as the first live source.',
       normalizedFields: ['title', 'company', 'country', 'city', 'source', 'language', 'description', 'url']
     }));
   }

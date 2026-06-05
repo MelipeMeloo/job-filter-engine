@@ -167,9 +167,10 @@ const dictionary = {
     clear: 'Temizle',
     titleFilters: 'Başlık filtreleri',
     dataImportTitle: 'Kaynak bağlantısı',
-    dataImportHint: 'İlan verisi bağlı kaynaklardan otomatik alınacak. İlk kaynak LinkedIn olarak hazırlanıyor.',
-    primarySourceTitle: 'İlk kaynak: LinkedIn',
+    dataImportHint: 'İlan verisi bağlı kaynaklardan otomatik alınacak. İlk canlı kaynak Arbeitnow olarak bağlandı.',
+    primarySourceTitle: 'İlk canlı kaynak: Arbeitnow',
     sourceChecking: 'Bağlantı durumu kontrol ediliyor...',
+    sourceReady: 'Canlı API hazır',
     sourceCredentialsRequired: 'Resmi/approved API erişimi gerekli',
     sourceInfo: 'Detay',
     titleInclude: 'Başlıkta olsun',
@@ -222,9 +223,10 @@ const dictionary = {
     clear: 'Clear',
     titleFilters: 'Title filters',
     dataImportTitle: 'Source connection',
-    dataImportHint: 'Job data will be pulled automatically from connected sources. LinkedIn is being prepared as the first source.',
-    primarySourceTitle: 'First source: LinkedIn',
+    dataImportHint: 'Job data is pulled automatically from connected sources. Arbeitnow is connected as the first live source.',
+    primarySourceTitle: 'First live source: Arbeitnow',
     sourceChecking: 'Checking connection status...',
+    sourceReady: 'Live API ready',
     sourceCredentialsRequired: 'Official/approved API access required',
     sourceInfo: 'Details',
     titleInclude: 'Must be in title',
@@ -277,9 +279,10 @@ const dictionary = {
     clear: 'Zurücksetzen',
     titleFilters: 'Titelfilter',
     dataImportTitle: 'Quellenverbindung',
-    dataImportHint: 'Jobdaten werden automatisch aus verbundenen Quellen geladen. LinkedIn wird als erste Quelle vorbereitet.',
-    primarySourceTitle: 'Erste Quelle: LinkedIn',
+    dataImportHint: 'Jobdaten werden automatisch aus verbundenen Quellen geladen. Arbeitnow ist als erste Live-Quelle verbunden.',
+    primarySourceTitle: 'Erste Live-Quelle: Arbeitnow',
     sourceChecking: 'Verbindungsstatus wird geprüft...',
+    sourceReady: 'Live-API bereit',
     sourceCredentialsRequired: 'Offizieller/genehmigter API-Zugang erforderlich',
     sourceInfo: 'Details',
     titleInclude: 'Muss im Titel stehen',
@@ -332,9 +335,10 @@ const dictionary = {
     clear: 'Effacer',
     titleFilters: 'Filtres de titre',
     dataImportTitle: 'Connexion source',
-    dataImportHint: 'Les offres seront récupérées automatiquement depuis les sources connectées. LinkedIn est préparé comme première source.',
-    primarySourceTitle: 'Première source : LinkedIn',
+    dataImportHint: 'Les offres sont récupérées automatiquement depuis les sources connectées. Arbeitnow est connecté comme première source live.',
+    primarySourceTitle: 'Première source live : Arbeitnow',
     sourceChecking: 'Vérification de la connexion...',
+    sourceReady: 'API live prête',
     sourceCredentialsRequired: 'Accès API officiel/approuvé requis',
     sourceInfo: 'Détails',
     titleInclude: 'Doit être dans le titre',
@@ -387,9 +391,10 @@ const dictionary = {
     clear: 'Limpiar',
     titleFilters: 'Filtros de título',
     dataImportTitle: 'Conexión de fuente',
-    dataImportHint: 'Los empleos se obtendrán automáticamente desde fuentes conectadas. LinkedIn se prepara como primera fuente.',
-    primarySourceTitle: 'Primera fuente: LinkedIn',
+    dataImportHint: 'Los empleos se obtienen automáticamente desde fuentes conectadas. Arbeitnow está conectado como primera fuente en vivo.',
+    primarySourceTitle: 'Primera fuente en vivo: Arbeitnow',
     sourceChecking: 'Comprobando conexión...',
+    sourceReady: 'API en vivo lista',
     sourceCredentialsRequired: 'Se requiere acceso API oficial/aprobado',
     sourceInfo: 'Detalles',
     titleInclude: 'Debe estar en el título',
@@ -442,9 +447,10 @@ const dictionary = {
     clear: 'Wissen',
     titleFilters: 'Titelfilters',
     dataImportTitle: 'Bronverbinding',
-    dataImportHint: 'Vacaturedata wordt automatisch opgehaald uit gekoppelde bronnen. LinkedIn wordt voorbereid als eerste bron.',
-    primarySourceTitle: 'Eerste bron: LinkedIn',
+    dataImportHint: 'Vacaturedata wordt automatisch opgehaald uit gekoppelde bronnen. Arbeitnow is gekoppeld als eerste live bron.',
+    primarySourceTitle: 'Eerste live bron: Arbeitnow',
     sourceChecking: 'Verbindingsstatus controleren...',
+    sourceReady: 'Live API klaar',
     sourceCredentialsRequired: 'Officiële/goedgekeurde API-toegang vereist',
     sourceInfo: 'Details',
     titleInclude: 'Moet in titel staan',
@@ -488,7 +494,7 @@ const dictionary = {
 
 const state = {
   selectedCountries: new Set(['Germany', 'Ireland', 'Netherlands', 'United Kingdom', 'Canada', 'Australia', 'New Zealand']),
-  selectedSources: new Set(['LinkedIn', 'Indeed', 'EURES', 'Company Career Page', 'Welcome to the Jungle']),
+  selectedSources: new Set(['Arbeitnow', 'LinkedIn', 'Indeed', 'EURES', 'Company Career Page', 'Welcome to the Jungle']),
   uiLanguage: 'TR'
 };
 
@@ -564,6 +570,25 @@ function uniqueValues(items, key) {
   return [...new Set(items.map((item) => item[key]).filter(Boolean))];
 }
 
+function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeUrl(value = '#') {
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+  } catch {
+    // Fall through to the safe placeholder.
+  }
+  return '#';
+}
+
 function availableCountries() {
   return [...new Set(['WORLDWIDE', 'EUROPE', ...countries.filter((country) => !['WORLDWIDE', 'EUROPE'].includes(country)), ...uniqueValues(jobsStore, 'country')])];
 }
@@ -616,9 +641,9 @@ async function checkLinkedInSourceStatus() {
   const t = currentText();
   setText('primarySourceStatus', t.sourceChecking);
   try {
-    const response = await fetch('/api/sources/linkedin/status');
+    const response = await fetch('/api/sources/arbeitnow/status');
     const payload = await response.json();
-    const text = payload.status === 'credentials_required' ? t.sourceCredentialsRequired : payload.status;
+    const text = payload.status === 'ready' ? t.sourceReady : payload.status;
     setText('primarySourceStatus', text);
   } catch {
     setText('primarySourceStatus', t.sourceCredentialsRequired);
@@ -711,27 +736,28 @@ function renderJobs() {
   } else {
     grid.innerHTML = jobs.map((job) => {
       const reasons = matchingReasons(job, filters);
+      const companyInitials = escapeHtml(job.company.split(' ').map((word) => word[0]).join('').slice(0, 2));
       return `
         <article class="job-card">
           <div class="job-card-top">
-            <div class="company-mark">${job.company.split(' ').map((word) => word[0]).join('').slice(0, 2)}</div>
+            <div class="company-mark">${companyInitials}</div>
             <div>
-              <h4>${job.title}</h4>
-              <p>${job.company}</p>
+              <h4>${escapeHtml(job.title)}</h4>
+              <p>${escapeHtml(job.company)}</p>
             </div>
             <div class="match-ring" style="--score:${scoreJob(job, filters) * 3.6}deg"><span>${scoreJob(job, filters)}%</span></div>
           </div>
           <div class="job-meta">
-            <span>${job.country} / ${job.city}</span>
-            <span>${t.source}: ${job.source}</span>
-            <span>${t.language}: ${job.language}</span>
+            <span>${escapeHtml(job.country)} / ${escapeHtml(job.city)}</span>
+            <span>${escapeHtml(t.source)}: ${escapeHtml(job.source)}</span>
+            <span>${escapeHtml(t.language)}: ${escapeHtml(job.language)}</span>
           </div>
-          <p class="job-description">${job.description}</p>
+          <p class="job-description">${escapeHtml(job.description)}</p>
           <div class="matched-tags">
-            <b>${t.matched}</b>
-            ${reasons.map((reason) => `<span>${reason}</span>`).join('')}
+            <b>${escapeHtml(t.matched)}</b>
+            ${reasons.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
           </div>
-          <a class="job-link" href="${job.url}">${t.go}</a>
+          <a class="job-link" href="${safeUrl(job.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t.go)}</a>
         </article>
       `;
     }).join('');
@@ -793,12 +819,12 @@ function renderAll() {
 }
 
 function resetFilters() {
-  document.getElementById('titleInclude').value = 'SAP\nABAP\nConsultant';
+  document.getElementById('titleInclude').value = 'SAP\nConsultant';
   document.getElementById('titleExclude').value = 'Senior Manager\nInternship\nFreelance';
   document.getElementById('descriptionInclude').value = 'visa sponsorship\nrelocation\nEnglish';
   document.getElementById('descriptionExclude').value = 'native German\nsecurity clearance\nunpaid';
   state.selectedCountries = new Set(['Germany', 'Ireland', 'Netherlands', 'United Kingdom', 'Canada', 'Australia', 'New Zealand']);
-  state.selectedSources = new Set(['LinkedIn', 'Indeed', 'EURES', 'Company Career Page', 'Welcome to the Jungle']);
+  state.selectedSources = new Set(['Arbeitnow', 'LinkedIn', 'Indeed', 'EURES', 'Company Career Page', 'Welcome to the Jungle']);
   renderAll();
 }
 

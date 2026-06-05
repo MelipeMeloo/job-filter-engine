@@ -1,6 +1,16 @@
 # Backend Source Plan
 
-First real source: LinkedIn.
+First live source: Arbeitnow.
+
+Arbeitnow is connected through its public job board API:
+
+```text
+https://www.arbeitnow.com/api/job-board-api
+```
+
+It does not require an API key for the current MVP. The server normalizes Arbeitnow jobs into the common job format and uses it before the Postgres/seed fallback.
+
+LinkedIn remains the first target premium source.
 
 LinkedIn should be connected through one of these compliant paths:
 
@@ -23,7 +33,7 @@ The frontend filter engine expects normalized jobs:
 }
 ```
 
-`backend/sources/linkedin-source.cjs` contains the adapter boundary. Once credentials/provider access exists, only `providerClient.searchJobs()` needs to be wired.
+Source adapters live under `backend/sources`. Arbeitnow works without credentials. Once LinkedIn credentials/provider access exists, only `providerClient.searchJobs()` needs to be wired.
 
 ## Current API
 
@@ -38,12 +48,18 @@ Supported query params:
 - `countries`: pipe-separated country list
 - `sources`: pipe-separated source list
 
-The server currently returns `backend/data/seed-jobs.json` with:
+The server now tries sources in this order:
+
+1. LinkedIn approved provider, when credentials exist.
+2. Arbeitnow public API.
+3. Postgres/seed fallback.
+
+Typical live response:
 
 ```json
 {
-  "sourceMode": "seed_until_linkedin_access",
-  "primarySource": "LinkedIn",
+  "sourceMode": "arbeitnow_live",
+  "primarySource": "Arbeitnow",
   "sourceQuery": "SAP ABAP Consultant visa sponsorship relocation English",
   "jobs": []
 }
